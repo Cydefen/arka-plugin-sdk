@@ -1,0 +1,258 @@
+syntax = "proto3";
+
+package cydefen.arka.plugin.v1;
+
+option go_package = "github.com/Cydefen/arka-plugin-sdk/go/arkapluginv1;arkapluginv1";
+
+service PluginService {
+  rpc Handshake(HandshakeRequest) returns (HandshakeResponse);
+  rpc Describe(DescribeRequest) returns (DescribeResponse);
+  rpc ValidateConfig(ValidateConfigRequest) returns (ValidateConfigResponse);
+  rpc TestConnection(TestConnectionRequest) returns (TestConnectionResponse);
+  rpc Discover(DiscoverRequest) returns (DiscoverResponse);
+  rpc PrepareCapture(PrepareCaptureRequest) returns (PrepareCaptureResponse);
+  rpc Quiesce(QuiesceRequest) returns (QuiesceResponse);
+  rpc OpenCapture(OpenCaptureRequest) returns (stream OpenCaptureResponse);
+  rpc FinalizeCapture(FinalizeCaptureRequest) returns (FinalizeCaptureResponse);
+  rpc PlanRestore(PlanRestoreRequest) returns (PlanRestoreResponse);
+  rpc Restore(RestoreRequest) returns (stream RestoreResponse);
+  rpc Health(HealthRequest) returns (HealthResponse);
+  rpc Cancel(CancelRequest) returns (CancelResponse);
+  rpc MigrateConfig(MigrateConfigRequest) returns (MigrateConfigResponse);
+}
+
+message LifecycleContext {
+  string request_id = 1;
+  string job_id = 2;
+  string plugin_instance_id = 3;
+  string idempotency_key = 4;
+  int64 deadline_unix_millis = 5;
+}
+
+message HandshakeRequest {
+  string agent_protocol_version = 1;
+  string nonce = 2;
+}
+
+message HandshakeResponse {
+  string plugin_protocol_version = 1;
+  string nonce = 2;
+  string package_digest_sha256 = 3;
+}
+
+message DescribeRequest {}
+
+message PluginIdentity {
+  string publisher = 1;
+  string name = 2;
+  string version = 3;
+}
+
+enum Capability {
+  CAPABILITY_UNSPECIFIED = 0;
+  CAPABILITY_FILESYSTEM_READ = 1;
+  CAPABILITY_NETWORK_CONNECT = 2;
+  CAPABILITY_PROCESS_EXECUTE = 3;
+  CAPABILITY_DATABASE_CONNECT = 4;
+  CAPABILITY_SECRET_READ = 5;
+  CAPABILITY_OS_SNAPSHOT = 6;
+}
+
+message DescribeResponse {
+  PluginIdentity identity = 1;
+  string protocol_range = 2;
+  repeated Capability required_capabilities = 3;
+  bytes config_json_schema = 4;
+  repeated string platforms = 5;
+}
+
+message InstanceConfiguration {
+  string plugin_instance_id = 1;
+  string config_revision_id = 2;
+  bytes config_json = 3;
+  map<string, string> secret_handles = 4;
+}
+
+message ValidationIssue {
+  string path = 1;
+  string code = 2;
+  string message = 3;
+}
+
+message ValidateConfigRequest {
+  InstanceConfiguration instance = 1;
+}
+
+message ValidateConfigResponse {
+  bool valid = 1;
+  repeated ValidationIssue issues = 2;
+}
+
+message TestConnectionRequest {
+  LifecycleContext lifecycle = 1;
+  InstanceConfiguration instance = 2;
+}
+
+message TestConnectionResponse {
+  bool reachable = 1;
+  string code = 2;
+  string summary = 3;
+}
+
+message DiscoverRequest {
+  LifecycleContext lifecycle = 1;
+  InstanceConfiguration instance = 2;
+}
+
+message DiscoveredSource {
+  string source_handle = 1;
+  string display_name = 2;
+  string kind = 3;
+  map<string, string> attributes = 4;
+}
+
+message DiscoverResponse {
+  repeated DiscoveredSource sources = 1;
+}
+
+message PrepareCaptureRequest {
+  LifecycleContext lifecycle = 1;
+  InstanceConfiguration instance = 2;
+  repeated string source_handles = 3;
+}
+
+message PrepareCaptureResponse {
+  string capture_token = 1;
+  repeated string warnings = 2;
+}
+
+message QuiesceRequest {
+  LifecycleContext lifecycle = 1;
+  string capture_token = 2;
+}
+
+message QuiesceResponse {
+  bool quiesced = 1;
+  string cleanup_token = 2;
+}
+
+message OpenCaptureRequest {
+  LifecycleContext lifecycle = 1;
+  string capture_token = 2;
+}
+
+message CaptureArtifact {
+  string artifact_handle = 1;
+  string logical_name = 2;
+  string media_type = 3;
+  int64 size = 4;
+  string sha256 = 5;
+}
+
+message CaptureSource {
+  string source_handle = 1;
+  string logical_name = 2;
+}
+
+message PluginProgress {
+  string phase = 1;
+  uint32 basis_points = 2;
+  string code = 3;
+}
+
+message PluginFailure {
+  string code = 1;
+  string message = 2;
+  bool retryable = 3;
+}
+
+message OpenCaptureResponse {
+  oneof event {
+    CaptureArtifact artifact = 1;
+    CaptureSource source = 2;
+    PluginProgress progress = 3;
+    PluginFailure failure = 4;
+  }
+}
+
+message FinalizeCaptureRequest {
+  LifecycleContext lifecycle = 1;
+  string capture_token = 2;
+  string cleanup_token = 3;
+  bool capture_succeeded = 4;
+}
+
+message FinalizeCaptureResponse {
+  bool cleaned_up = 1;
+  repeated string warnings = 2;
+}
+
+message PlanRestoreRequest {
+  LifecycleContext lifecycle = 1;
+  InstanceConfiguration instance = 2;
+  repeated string artifact_handles = 3;
+}
+
+message RestoreStep {
+  string step_id = 1;
+  string summary = 2;
+  bool destructive = 3;
+}
+
+message PlanRestoreResponse {
+  repeated RestoreStep steps = 1;
+}
+
+message RestoreRequest {
+  LifecycleContext lifecycle = 1;
+  InstanceConfiguration instance = 2;
+  repeated string artifact_handles = 3;
+  repeated string approved_step_ids = 4;
+}
+
+message RestoreResponse {
+  oneof event {
+    PluginProgress progress = 1;
+    PluginFailure failure = 2;
+    RestoreResult result = 3;
+  }
+}
+
+message RestoreResult {
+  bool restored = 1;
+  repeated string warnings = 2;
+}
+
+message HealthRequest {
+  LifecycleContext lifecycle = 1;
+  InstanceConfiguration instance = 2;
+}
+
+message HealthResponse {
+  string state = 1;
+  string code = 2;
+  string summary = 3;
+}
+
+message CancelRequest {
+  string job_id = 1;
+  string plugin_instance_id = 2;
+}
+
+message CancelResponse {
+  bool canceled = 1;
+}
+
+message MigrateConfigRequest {
+  string plugin_instance_id = 1;
+  string from_version = 2;
+  string to_version = 3;
+  bytes config_json = 4;
+  bool dry_run = 5;
+}
+
+message MigrateConfigResponse {
+  bool valid = 1;
+  bytes migrated_config_json = 2;
+  repeated ValidationIssue issues = 3;
+}

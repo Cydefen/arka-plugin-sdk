@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.cydefen.com/arka/plugins/postgresql/v1/config",
+  "title": "PostgreSQL backup instance",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["host", "port", "database", "capture_mode"],
+  "properties": {
+    "host": { "type": "string", "minLength": 1, "maxLength": 253 },
+    "port": { "type": "integer", "minimum": 1, "maximum": 65535 },
+    "database": { "type": "string", "minLength": 1, "maxLength": 63 },
+    "capture_mode": { "enum": ["logical", "physical"] },
+    "username": { "type": "string", "minLength": 1, "maxLength": 63 },
+    "ssl_mode": { "enum": ["verify-full", "verify-ca", "require"] }
+  }
+}

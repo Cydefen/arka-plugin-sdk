@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "publisher": "com.cydefen.reference",
+  "name": "postgresql",
+  "version": "0.1.0-alpha.1",
+  "protocol_range": ">=1.0.0 <2.0.0",
+  "capabilities": ["network-connect", "process-execute", "database-connect", "secret-read"],
+  "artifacts": [
+    {
+      "target": "REPLACE_WITH_TARGET_TRIPLE",
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "size": 1
+    }
+  ]
+}

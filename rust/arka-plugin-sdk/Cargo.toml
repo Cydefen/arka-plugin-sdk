@@ -1,0 +1,19 @@
+[package]
+name = "arka-plugin-sdk"
+version = "0.1.0-alpha.1"
+edition = "2024"
+rust-version = "1.97.1"
+license = "Apache-2.0"
+publish = false
+
+[workspace]
+
+[dependencies]
+prost = "0.13"
+thiserror = "2"
+tonic = { version = "0.12", features = ["transport"] }
+
+[build-dependencies]
+prost-build = "0.13"
+tonic-build = "0.12"
+protoc-bin-vendored = "3"
